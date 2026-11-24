@@ -32,7 +32,7 @@ from sklearn.experimental import enable_iterative_imputer  # noqa: F401  (activa
 from sklearn.impute import IterativeImputer
 from sklearn.preprocessing import OneHotEncoder
 
-from adjustments import add_pressure_features, add_shock_index, set_impossible_zeros_to_nan
+from python_modelBuilding.adjustments import add_pressure_features, add_shock_index, set_impossible_zeros_to_nan
 
 # The instructor's list of categorical columns (copied from training.ipynb).
 CAT_FEATS = [
