@@ -6,7 +6,7 @@ from pathlib import Path
 from .models import NONPOSITIVE_MISSING
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DATA_DIR = PROJECT_ROOT.parent / 'data/BMEG423_CDSS_Assignment_2026/Data'
+DEFAULT_DATA_DIR = PROJECT_ROOT.parent / 'data'
 
 # Description of one dataset. Column names in the file are first renamed to the course names
 # (column_mapping), then units and categories are converted.

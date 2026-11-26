@@ -462,7 +462,9 @@ def load_cv_predictions(model_repo):
         missing = [column for column in CV_PREDICTION_COLUMNS if column not in table]
         if missing:
             raise ValueError(f'{path} is missing columns: {missing}')
-        tables.append(table[CV_PREDICTION_COLUMNS])
+        speed, protocol = _cv_timing_values(table)
+        table = table.assign(inference_speed=speed, timing_protocol=protocol)
+        tables.append(table[CV_PREDICTION_COLUMNS + ['inference_speed', 'timing_protocol']])
         hashes[name] = file_sha256(path)
     if not tables:
         raise ValueError(f'No saved cross-validation predictions found in {model_repo}; run the '
@@ -555,8 +557,21 @@ def _source_hashes(source_dir):
         hashes[str(path.relative_to(source_dir))] = file_sha256(path)
     return hashes
 
-# Function to turn one model's saved predictions of one repeat into the evaluator's own
-# prediction table, after checking them against the training file
+def _cv_timing_values(table):
+    """Keep saved held-out timings; explicitly mark legacy files as unmeasured."""
+    if 'inference_speed' not in table:
+        return np.zeros(len(table)), 'not measured in legacy saved CV'
+    speed = pd.to_numeric(table.inference_speed, errors='coerce').to_numpy(float)
+    if not np.isfinite(speed).all() or (speed < 0).any():
+        raise ValueError('Saved cross-validation inference times must be finite and nonnegative')
+    if 'timing_protocol' in table:
+        protocol = table.timing_protocol.fillna('saved outer-validation prediction time')
+    else:
+        protocol = 'saved outer-validation prediction time'
+    return speed, protocol
+
+
+# Function to turn one saved repeat into the evaluator's table after checking its records.
 def _cv_prediction_table(saved_cv, model, repeat, train, spec):
     if not spec.id_column or spec.id_column not in train:
         raise ValueError('Saved cross-validation predictions are matched by record id; the '
@@ -580,17 +595,20 @@ def _cv_prediction_table(saved_cv, model, repeat, train, spec):
                          'probabilities and thresholds')
     table = prediction_table(train, 'train', outcomes, rows.p.to_numpy(),
                              rows.threshold.to_numpy(), rows.fold.to_numpy())
-    return table.assign(split='cv')
+    speed, protocol = _cv_timing_values(rows)
+    if isinstance(protocol, pd.Series):
+        protocol = protocol.to_numpy()
+    return table.assign(split='cv', inference_speed=speed, timing_protocol=protocol)
 
-# Function to calculate the metrics of every saved fold of one model (all repeats). The
-# model repository does not time its cross-validation, so the speed counts as zero, as in
-# its own scores.
+# Function to calculate every saved fold's metrics, preserving its measured inference cost.
 def _cv_fold_metrics(saved_cv, model):
     rows = []
     of_model = saved_cv[saved_cv.model == model]
     for (repeat, fold), part in of_model.groupby(['repeat', 'fold'], sort=True):
         row = {'repeat': int(repeat), 'fold': int(fold)}
-        row.update(compute_metrics(part.y, part.p, part.threshold.to_numpy(), 0.0))
+        speed, protocol = _cv_timing_values(part)
+        row.update(compute_metrics(part.y, part.p, part.threshold.to_numpy(), float(speed.mean())))
+        row['timing_protocol'] = protocol if isinstance(protocol, str) else '; '.join(protocol.unique())
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -598,7 +616,9 @@ def _cv_fold_metrics(saved_cv, model):
 def cv_metric_row(run_dir, model):
     table = pd.read_csv(Path(run_dir) / 'predictions' / f'{model}_cv.csv')
     row = {'model': model, 'split': 'cv'}
-    row.update(compute_metrics(table.y_true, table.probability, table.threshold.to_numpy(), 0.0))
+    speed, protocol = _cv_timing_values(table)
+    row.update(compute_metrics(table.y_true, table.probability, table.threshold.to_numpy(), float(speed.mean())))
+    row['timing_protocol'] = protocol if isinstance(protocol, str) else '; '.join(protocol.unique())
     return row
 
 # Function to copy what the model repository provides into the run folder: the saved

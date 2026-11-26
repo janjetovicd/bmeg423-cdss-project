@@ -1,6 +1,6 @@
 # External validation and failure-analysis datasets
 
-This directory contains preparation code and documentation. It prepares locally obtained datasets against the schema in `data/BMEG423_CDSS_Assignment_2026`, aligns defensible feature mappings, and reports missing features and differences in population, timing, and outcome. Downloads and generated tables are not included in the repository. It does not train, recalibrate, tune thresholds, or score any model.
+This directory contains preparation code and documentation. It prepares locally obtained datasets against the supplied course training schema, aligns defensible feature mappings, and reports missing features and differences in population, timing, and outcome. Downloads and generated tables are not included in the repository. It does not train, recalibrate, tune thresholds, or score any model.
 
 ## Dataset guide
 
@@ -18,7 +18,7 @@ The five public-source adapters are implemented. Running them writes downloads, 
 
 ## Run from the repository root
 
-Supply the course training CSV locally in `data/BMEG423_CDSS_Assignment_2026/Data/`, or pass its directory with `--reference-dir`. The reference file is needed for filtering and verification; acquisition alone does not require it.
+Supply the course training CSV locally in `data/`, or pass its directory with `--reference-dir`. The reference file is needed for filtering and verification; acquisition alone does not require it.
 
 ```bash
 python3 -m venv external_validation/.venv
@@ -36,7 +36,7 @@ external_validation/.venv/bin/python external_validation/prepare_external.py fil
 external_validation/.venv/bin/python external_validation/prepare_external.py verify --dataset all
 ```
 
-Runtime dependencies are `pandas`, `requests`, `xlrd`, and `openpyxl`; use the supplied requirements file. `download --force` refreshes cached downloads. `--root` defaults to `data/external_validation`, and `--reference-dir` defaults to `data/BMEG423_CDSS_Assignment_2026`, both relative to the repository location. For PhysioNet, `--physionet-profile` accepts `both` (default), `admission_00h`, or `first_observed_48h_stress`.
+Runtime dependencies are `pandas`, `requests`, `xlrd`, and `openpyxl`; use the supplied requirements file. `download --force` refreshes cached downloads. `--root` defaults to `data/external_validation`, and `--reference-dir` defaults to `data/`, both relative to the repository location. For PhysioNet, `--physionet-profile` accepts `both` (default), `admission_00h`, or `first_observed_48h_stress`.
 
 Processed profiles are bound to their raw-file fingerprints; refreshing a changed source marks retained profiles stale until they are rebuilt. Existing cached downloads are needed for `--offline`.
 

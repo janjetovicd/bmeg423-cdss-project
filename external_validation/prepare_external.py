@@ -178,7 +178,7 @@ def main(argv=None) -> int:
     parser.add_argument("command", choices=("download", "filter", "all", "verify"))
     parser.add_argument("--dataset", choices=("all", *SOURCES), default="all")
     parser.add_argument("--root", type=Path, default=ROOT.parent / "data" / "external_validation", help="Output/cache root")
-    parser.add_argument("--reference-dir", type=Path, default=ROOT.parent / "data" / "BMEG423_CDSS_Assignment_2026")
+    parser.add_argument("--reference-dir", type=Path, default=ROOT.parent / "data")
     parser.add_argument("--physionet-profile", choices=("both", "admission_00h", "first_observed_48h_stress"), default="both")
     parser.add_argument("--force", action="store_true", help="Redownload public raw files")
     parser.add_argument("--offline", action="store_true", help="Use already downloaded public files only")
