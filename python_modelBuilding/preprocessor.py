@@ -22,6 +22,12 @@ Options:
   impute=True   (default) fills missing numbers; needed for logistic regression.
   impute=False  leaves NaN in the numeric columns; LightGBM and TabPFN accept NaN.
   add_features=False  returns only the prof's columns plus SI (to measure what my features add).
+  add_risk_scores=True  also adds the clinical score lqsofa_bcs_adapted (see risk_scores.py). Off by
+                        default so the existing feature table (and any model trained on it) is unchanged.
+  fill_risk_scores=True  with impute=True, also fills a missing risk score with its training median.
+                        Default False: a score with any missing component stays NaN (a missing sign is
+                        not assumed normal). LightGBM and TabPFN accept that NaN; logistic regression
+                        does not, so use fill_risk_scores=True for it.
 
 If the fitted object is saved with joblib for the submission, this file must be in the zip,
 because joblib needs to import the class when loading.
@@ -32,7 +38,13 @@ from sklearn.experimental import enable_iterative_imputer  # noqa: F401  (activa
 from sklearn.impute import IterativeImputer
 from sklearn.preprocessing import OneHotEncoder
 
-from python_modelBuilding.adjustments import add_pressure_features, add_shock_index, set_impossible_zeros_to_nan
+try:  # team layout: the repo root is the working directory and python_modelBuilding/ is a package
+    from python_modelBuilding.adjustments import (
+        add_pressure_features, add_shock_index, set_impossible_zeros_to_nan)
+    from python_modelBuilding.risk_scores import add_lqsofa
+except ImportError:  # running from inside the python_modelBuilding/ folder itself
+    from adjustments import add_pressure_features, add_shock_index, set_impossible_zeros_to_nan
+    from risk_scores import add_lqsofa
 
 # The instructor's list of categorical columns (copied from training.ipynb).
 CAT_FEATS = [
@@ -85,9 +97,11 @@ def _normalise_label(value):
 
 
 class Preprocessor:
-    def __init__(self, impute=True, add_features=True):
+    def __init__(self, impute=True, add_features=True, add_risk_scores=False, fill_risk_scores=False):
         self.impute = impute
         self.add_features = add_features
+        self.add_risk_scores = add_risk_scores
+        self.fill_risk_scores = fill_risk_scores
 
     # ---- steps that need no fitting -------------------------------------------------
     def _clean(self, raw):
@@ -125,7 +139,11 @@ class Preprocessor:
             self.imputer_ = IterativeImputer(random_state=0).fit(df[self.numeric_feats_])
 
         built = self._build(train_raw)
-        self.fallback_ = built[["SI"] + (["pulse_pressure"] if self.add_features else [])].median()
+        # Only SI and pulse pressure always get a fallback value. An incomplete clinical score stays
+        # missing unless fill_risk_scores=True (needed for logistic regression).
+        fill_cols = ["SI"] + (["pulse_pressure"] if self.add_features else []) \
+            + (["lqsofa_bcs_adapted"] if (self.add_risk_scores and self.fill_risk_scores) else [])
+        self.fallback_ = built[fill_cols].median()
         self.feature_names_ = list(built.columns)
         return self
 
@@ -135,7 +153,7 @@ class Preprocessor:
         if self.imputer_ is not None:
             # With imputation on, no NaN may be left (logistic regression cannot take them).
             # SI / pulse pressure can still be NaN if the imputer predicted a pressure <= 0,
-            # so fill those with the median seen in training.
+            # so fill those with the median seen in training (and the risk score, if asked to).
             out = out.fillna(self.fallback_)
         return out
 
@@ -153,4 +171,9 @@ class Preprocessor:
         out = add_shock_index(out)
         if self.add_features:
             out = add_pressure_features(out)
+        # getattr: Preprocessor objects saved before this option existed must still load and run.
+        if getattr(self, "add_risk_scores", False):
+            # Computed from the cleaned raw columns (before encoding/imputation): a missing sign is
+            # not assumed normal, so the score is NaN when a component is missing.
+            out = add_lqsofa(out, df)
         return out
