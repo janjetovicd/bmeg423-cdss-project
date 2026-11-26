@@ -222,4 +222,6 @@ __marimo__/
 # Project-specific
 data/
 *.joblib
+# Abteen Fix: Generated CV predictions could be added to the repository. -> Ignore local rerun outputs and logs.
+cv_results/
 .DS_Store
