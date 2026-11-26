@@ -224,6 +224,7 @@ __marimo__/
 .vscode/
 data/
 *.joblib
+*.svg
 # Abteen Fix: Generated CV predictions could be added to the repository. -> Ignore local rerun outputs and logs.
 cv_results/
 .DS_Store

@@ -1,6 +1,6 @@
 # BMEG 423 CDSS evaluation
 
-This folder contains evaluation code and PNG/SVG plots. The current evaluator reads
+This folder contains evaluation code and PNG plots. The current evaluator reads
 cross-validation predictions and frozen training-only exports produced in the parent
 repository (`..`); it does not train models. The outcome is in-hospital death (`1` = died).
 Data, model exports, complete runs, generated reports and local environments are not
@@ -85,4 +85,4 @@ and map additional sources locally.
 | `vendor/course_reference/` | the instructor's scoring script |
 | `vendor/model_source/` | an older model-code snapshot, retained as a fallback |
 | `literature/` | the literature review and supporting references |
-| `figures/` | saved PNG/SVG plots grouped by workflow |
+| `figures/` | saved PNG plots grouped by workflow |

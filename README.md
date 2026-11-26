@@ -9,14 +9,14 @@ This branch publishes the model/evaluator code and selected plots:
 |---|---|
 | [`models.ipynb`](models.ipynb), [`tabpfn.ipynb`](tabpfn.ipynb) and `python_modelBuilding/` | Corrected training-only model workflow and preprocessing source; notebook execution outputs are removed |
 | [`eval_script/`](eval_script/README.md) | Frozen-model evaluation, statistics, report-generation code, literature references and the dataset API |
-| [`eval_script/figures/`](eval_script/figures/) | Selected PNG/SVG plots grouped under `frozen_exports/`, `trained_by_evaluator/` and `before_fixes/` |
+| [`eval_script/figures/`](eval_script/figures/) | Selected PNG plots grouped under `frozen_exports/`, `trained_by_evaluator/` and `before_fixes/` |
 | [`external_validation/`](external_validation/README.md) | Dataset acquisition, mapping and preparation scripts; downloaded datasets are local |
 
 The evaluator reads locally generated model-project CV predictions and training-only exports; it does not train replacement models. The [`trained_by_evaluator` plots](eval_script/figures/trained_by_evaluator/) describe an earlier evaluator-trained comparison. Its test results and thresholds belong to a separate workflow from the corrected notebook CV summaries below.
 
 Course inputs, fitted model files, `cv_results/`, evaluator `outputs/`, generated result notebooks, local tests, runtime environments, caches and ignored lock snapshots remain local. A fresh clone supplies source and plots; obtain the course inputs separately and run the notebooks locally to generate exports and evaluation inputs.
 
-Follow [`eval_script/README.md`](eval_script/README.md) for evaluator setup and commands, or [`external_validation/README.md`](external_validation/README.md) for external-dataset scripts. Individual PNG/SVG plots can be viewed directly on GitHub. Full HTML reports, raw predictions and complete run directories are generated locally and are not part of this branch.
+Follow [`eval_script/README.md`](eval_script/README.md) for evaluator setup and commands, or [`external_validation/README.md`](external_validation/README.md) for external-dataset scripts. Individual PNG plots can be viewed directly on GitHub. Full HTML reports, raw predictions and complete run directories are generated locally and are not part of this branch.
 
 <!-- # Abteen Fix: The earlier workflow mixed model comparison with held-out test evaluation. -> Keep the current notebook workflow training-only and defer test scoring. -->
 This folder has the models for our sepsis project: logistic regression as the baseline, LightGBM as our main model, and TabPFN as a comparison. The notebooks now compare the models using only the original training CSV, choose thresholds within the training folds, and save separately named training-only artifacts.
