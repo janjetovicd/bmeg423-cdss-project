@@ -1,0 +1,26 @@
+# Only the code, the scripts and the README are committed. Everything below stays on this
+# computer.
+
+# Python environment
+.venv/
+.native/
+requirements.lock.txt
+native-runtime.lock.json
+
+# Python caches
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Downloaded files
+.cache/
+
+# Tests
+tests/
+
+# Results (they contain patient-level rows) and the notebook that is made from them
+outputs/
+notebooks/
+
+# Mac
+.DS_Store

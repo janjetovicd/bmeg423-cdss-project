@@ -1,5 +1,23 @@
 # Model building: BMEG 423 sepsis CDSS
 
+<!-- # Abteen Fix: The workspace overview claimed ignored data and full runs were included. -> Describe the source and selected plots published in this branch. -->
+## Source and plots
+
+This branch publishes the model/evaluator code and selected plots:
+
+| Location | Contents |
+|---|---|
+| [`models.ipynb`](models.ipynb), [`tabpfn.ipynb`](tabpfn.ipynb) and `python_modelBuilding/` | Corrected training-only model workflow and preprocessing source; notebook execution outputs are removed |
+| [`eval_script/`](eval_script/README.md) | Frozen-model evaluation, statistics, report-generation code, literature references and the dataset API |
+| [`eval_script/figures/`](eval_script/figures/) | Selected PNG/SVG plots grouped under `frozen_exports/`, `trained_by_evaluator/` and `before_fixes/` |
+| [`external_validation/`](external_validation/README.md) | Dataset acquisition, mapping and preparation scripts; downloaded datasets are local |
+
+The evaluator reads locally generated model-project CV predictions and training-only exports; it does not train replacement models. The [`trained_by_evaluator` plots](eval_script/figures/trained_by_evaluator/) describe an earlier evaluator-trained comparison. Its test results and thresholds belong to a separate workflow from the corrected notebook CV summaries below.
+
+Course inputs, fitted model files, `cv_results/`, evaluator `outputs/`, generated result notebooks, local tests, runtime environments, caches and ignored lock snapshots remain local. A fresh clone supplies source and plots; obtain the course inputs separately and run the notebooks locally to generate exports and evaluation inputs.
+
+Follow [`eval_script/README.md`](eval_script/README.md) for evaluator setup and commands, or [`external_validation/README.md`](external_validation/README.md) for external-dataset scripts. Individual PNG/SVG plots can be viewed directly on GitHub. Full HTML reports, raw predictions and complete run directories are generated locally and are not part of this branch.
+
 <!-- # Abteen Fix: The earlier workflow mixed model comparison with held-out test evaluation. -> Keep the current notebook workflow training-only and defer test scoring. -->
 This folder has the models for our sepsis project: logistic regression as the baseline, LightGBM as our main model, and TabPFN as a comparison. The notebooks now compare the models using only the original training CSV, choose thresholds within the training folds, and save separately named training-only artifacts.
 
@@ -10,7 +28,8 @@ This folder has the models for our sepsis project: logistic regression as the ba
 The validated fixes are on branch `abteens_branch`, updated with `main` and the existing team model history. They address [issue #3: fold-specific preprocessing](https://github.com/janjetovicd/bmeg423-cdss-project/issues/3), [issue #4: keep test out](https://github.com/janjetovicd/bmeg423-cdss-project/issues/4), and [issue #5: training-only threshold selection](https://github.com/janjetovicd/bmeg423-cdss-project/issues/5). The current data are **1,980 training children with 77 deaths**; neither the test file nor the unlabelled validation file is read during this rerun.
 
 <!-- # Abteen Fix: The previous final artifact included original test patients. -> Preserve that historical file and write new artifacts containing training data only. -->
-`lgbm_train_only.joblib` is the new LightGBM artifact. `tabpfn_train_only.joblib` stores the chosen TabPFN setting with training-only context. The older tracked `lgbm_final.joblib` was fitted on pooled training and test data and is retained for history; it is not the output of this corrected run.
+<!-- # Abteen Fix: The artifact description implied generated model files were supplied by a clone. -> Identify the exports and historical model as local ignored files. -->
+`lgbm_train_only.joblib` and `tabpfn_train_only.joblib` are generated locally by the notebooks and are ignored rather than shipped in this branch. The historical `lgbm_final.joblib` was fitted on pooled training and test data; an existing local copy is not the output of the corrected run.
 
 ## Files
 
@@ -23,8 +42,8 @@ The validated fixes are on branch `abteens_branch`, updated with `main` and the 
 | `tabpfn.ipynb` | TabPFN-2 with the same CV steps, one versus two estimators, and a training-fold batch-invariance check |
 | `python_modelBuilding/` | Yasmine's preprocessing (`preprocessor.py`, `adjustments.py`) and risk scores (`risk_scores.py`); the README in that folder explains the features |
 | `requirements.txt` | The original package versions, unchanged by this fix |
-| `tests/test_cv.py` | Regression checks for fold isolation, threshold selection, score parity, permutations, and held-out-file exclusion |
-| `cv_results/` | Local numeric summaries, individual fold scores, OOF predictions, permutation results, final thresholds, and rerun audit files |
+| `tests/test_cv.py` (local development only) | Ignored regression checks for fold isolation, threshold selection, score parity, permutations and held-out-file exclusion; not shipped in a clone |
+| `cv_results/` (local generated files) | Ignored numeric summaries, fold scores, OOF predictions, permutation results, final thresholds and audit files; not shipped in a clone |
 
 ## Setup
 
@@ -58,7 +77,8 @@ The paired comparisons reuse first-repeat predictions on the same children and f
 Section 3 explicitly defers test evaluation. Section 4 chooses the final operating threshold from the median of the best thresholds for the three cached training OOF arrays, then fits fresh preprocessing and the chosen model on all 1,980 original training records. That final threshold choice is for future data; the same arrays are not rescored as an independent evaluation. With `USE_RISK_SCORES = True`, the LightGBM export is `lgbm_with_risk_scores_train_only.joblib`; otherwise it is `lgbm_train_only.joblib`.
 
 <!-- # Abteen Fix: The earlier instructions did not identify regression checks for the evaluation defects. -> Provide the command that tests fold-local preprocessing and training-only threshold selection. -->
-Run the regression tests in an environment with `pytest` installed:
+<!-- # Abteen Fix: The test command could be read as available in every clone. -> Mark it as a local development check requiring the ignored test files. -->
+Local development only: if the ignored `tests/test_cv.py` file is available, run it in an environment with `pytest` installed. These test files are not shipped with the branch:
 
 ```bash
 # Abteen Fix: Evaluation leakage was not guarded by automated checks. -> Run the regression checks before rerunning the notebooks.
@@ -71,7 +91,8 @@ python -m pytest tests/test_cv.py -q
 ## What's in a .joblib file
 
 <!-- # Abteen Fix: The old loading example selected the pooled-data artifact. -> Load the new training-only artifact with its frozen preprocessing and feature order. -->
-Each file is one Python dictionary with the fitted preprocessor, model, threshold and column order. The new files also record `training_only`, `training_rows` and `training_deaths`. The LightGBM scoring path is:
+<!-- # Abteen Fix: The loading example could imply fitted exports were included in the repository. -> Require local notebook execution to create the files before loading them. -->
+After local notebook execution, each generated file is a Python dictionary with the fitted preprocessor, model, threshold and column order. It also records `training_only`, `training_rows` and `training_deaths`. The following LightGBM scoring example requires that local export:
 
 ```python
 # Abteen Fix: The old scoring example loaded a model fitted on test patients. -> Load the separately named training-only model and reuse its fitted preprocessing.
@@ -143,7 +164,7 @@ The following is retained from the earlier README. Its status statements, model 
 
 > Currently, **LightGBM without the risk score** (`lgbm_final.joblib`) is in the lead. It scored 2.01 ± 0.27 in cross-validation and 2.96 on the test set, which clears the rubric's test-set bar (above 1.5). The hidden-set bar (above 1.0) only gets checked when we submit. TabPFN with the open weights the instructor asked us to use did no better in cross-validation, scored lower on the test set and is much slower, so it's only a comparison in the report. Adding the "LqSOFA risk score" feature didn't improve LightGBM either (p = 0.97), so the final model doesn't use it.
 
-> `lgbm_final.joblib` is on GitHub (it holds no patient data). `tabpfn_final.joblib` is not, because it contains all the labelled training children; it's TabPFN-2 with 1 pass and only kept for comparison.
+> The historical model files came from the earlier workflow and are local ignored artifacts. `tabpfn_final.joblib` contains labelled context; these generated files are excluded from this branch.
 
 <!-- # Abteen Fix: The earlier pooled-data table is not the corrected CV result. -> Keep it below the superseded label for provenance only. -->
 ### Earlier results and interpretation

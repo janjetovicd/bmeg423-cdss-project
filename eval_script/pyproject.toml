@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bmeg423-cdss-evaluator"
+version = "0.1.0"
+description = "Fold-isolated evaluation and failure analysis for the BMEG 423 CDSS"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy==2.4.6", "pandas==3.1.1", "scikit-learn==1.9.1",
+  "lightgbm==4.7.0", "joblib==1.6.0", "scipy>=1.15",
+  "matplotlib>=3.9", "jinja2>=3.1", "markdown>=3.7",
+  "nbformat>=5.10", "nbclient>=0.10", "ipykernel==7.4.0", "pyarrow>=18",
+  "threadpoolctl>=3", "cloudpickle>=3", "tqdm>=4"
+]
+
+[project.optional-dependencies]
+tabpfn = ["tabpfn==10.2.0", "torch==2.15.0"]
+test = ["pytest>=8"]
+excel = ["xlrd>=2", "openpyxl>=3.1"]
+
+[project.scripts]
+cdss-eval = "cdss_eval.cli:main"
+
+[tool.setuptools]
+py-modules = ["make_notebook"]
+
+[tool.setuptools.packages.find]
+include = ["cdss_eval*"]
+
+[tool.setuptools.package-data]
+cdss_eval = ["report_template.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

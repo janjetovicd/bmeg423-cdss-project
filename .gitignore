@@ -37,6 +37,7 @@ pip-log.txt
 pip-delete-this-directory.txt
 
 # Unit test / coverage reports
+tests/
 htmlcov/
 .tox/
 .nox/
@@ -220,6 +221,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Project-specific
+.vscode/
 data/
 *.joblib
 # Abteen Fix: Generated CV predictions could be added to the repository. -> Ignore local rerun outputs and logs.
