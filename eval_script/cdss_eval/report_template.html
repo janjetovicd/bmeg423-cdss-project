@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pediatric mortality model evaluation</title>
+<style>
+:root {
+  --ink: #203548;
+  --muted: #5b6b7a;
+  --blue: #315f86;
+  --line: #dce4eb;
+  --pale: #f1f5f8;
+  --orange: #b57523;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #eef3f6;
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+header { background: #183a54; color: white; padding: 42px max(5vw,24px) 32px; }
+header h1 { font-size: 32px; letter-spacing: -.5px; margin: 0 0 12px; }
+header p { max-width: 950px; color: #d5e3ed; margin: 6px 0; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 1.6px; font-weight: 700; }
+nav {
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 5vw;
+  z-index: 3;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+nav a { color: var(--blue); text-decoration: none; font-weight: 600; }
+main { max-width: 1440px; margin: auto; padding: 28px 4vw 70px; }
+section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 24px;
+  scroll-margin-top: 90px;
+}
+h2 { font-size: 23px; line-height: 1.3; margin: 0 0 18px; }
+h3 { font-size: 18px; margin: 26px 0 12px; }
+p { max-width: 1100px; }
+a { color: #215f90; }
+.callout {
+  padding: 17px 20px;
+  border-left: 4px solid var(--orange);
+  background: #fff7eb;
+  border-radius: 4px;
+  margin: 18px 0;
+}
+.muted { color: var(--muted); font-size: 13px; }
+.table-scroll {
+  overflow: auto;
+  max-height: 650px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 16px 0;
+}
+table.results { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.45; }
+th {
+  position: sticky;
+  top: 0;
+  background: var(--pale);
+  text-align: left;
+  font-weight: 650;
+  white-space: nowrap;
+}
+td,th { padding: 9px 11px; border-bottom: 1px solid var(--line); }
+tbody tr:nth-child(even) { background: #f9fbfc; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 24px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+figure img { display: block; width: 100%; height: auto; max-height: 1500px; object-fit: contain; }
+figcaption { font-size: 12px; color: var(--muted); padding: 8px; }
+details { margin: 16px 0; border: 1px solid var(--line); border-radius: 7px; padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, monospace;
+  background: var(--pale);
+  padding: 16px;
+  border-radius: 5px;
+  max-height: 500px;
+  overflow: auto;
+}
+.prose { font: 14px/1.7 inherit; max-height: none; }
+.literature h1 { font-size: 24px; }
+.literature h2 { font-size: 21px; margin-top: 30px; }
+.literature table { border-collapse: collapse; font-size: 13px; display: block; overflow: auto; }
+.literature th,.literature td { padding: 8px; border: 1px solid var(--line); }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  background: #e3edf4;
+  color: #234e6d;
+  border-radius: 20px;
+  padding: 3px 10px;
+  margin-right: 6px;
+}
+footer { color: var(--muted); font-size: 12px; margin: 0 4vw 30px; }
+@media print {
+  nav { display: none; }
+  body { background: white; }
+  section { break-inside: auto; border: 0; padding: 12px 0; }
+  .table-scroll { max-height: none; }
+  details { break-inside: avoid; }
+  figure { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">BMEG 423 · evaluator report</div>
+  <h1>Pediatric mortality model evaluation</h1>
+  <p>{{ validation_label }} on course training data, followed by frozen-model evaluation on
+  the course test set.</p>
+  <p class="muted" style="color:#c5d6e3">
+  Run: {{ run_name }} · {{ generated }} · figures embedded for portable viewing</p>
+</header>
+
+<nav>
+  <a href="#results">Results</a>
+  <a href="#data">Data</a>
+  <a href="#performance">Performance</a>
+  <a href="#failures">Failure analysis</a>
+  <a href="#evidence">Literature</a>
+  <a href="#reproducibility">Reproducibility</a>
+</nav>
+
+<main>
+
+{# Results #}
+<section id="results">
+  <span class="badge">Outcome: in-hospital death</span><span class="badge">1 = died</span>
+  <h2 style="margin-top:16px">Evaluation results</h2>
+  <div class="callout">
+  <strong>The course test set was previously used during model development.</strong>
+  Fresh fold-specific preprocessing removes procedural leakage in this run, but cannot restore
+  historical test independence. These results are internal/course evaluation; they are not
+  independent external validation.</div>
+  {% if synthetic %}
+  <div class="callout">
+  <strong>The course data dictionary describes synthetic data.</strong>
+  Observed subgroup patterns evaluate model behavior in these supplied files; they do not
+  establish clinical risk differences in real children.</div>
+  {% endif %}
+  {% for finding in findings %}
+  <p>{{ finding }}</p>
+  {% endfor %}
+  {{ metrics_table|safe }}
+  <p class="muted">PR AUC is the course’s trapezoidal precision–recall area; average precision
+  (AP) is reported separately. Weighted score follows the course rubric. Lower Brier/ECE
+  indicate less error. Model selection and operating thresholds must use development data
+  only.</p>
+  {% if isolated_timing %}
+  <p class="muted">Test speed uses one isolated raw-input scoring call after artifact loading,
+  including preprocessing and probability prediction. Artifact loading is outside the clock;
+  probabilities and classifications are checked against the frozen evaluation outputs.
+  Concurrent worker timings are retained as diagnostics. No fastest-run selection is used.</p>
+  {% endif %}
+
+  <h3>Frozen operating thresholds</h3>
+  {{ selected_configuration_table|safe }}
+  <p class="muted">The models are trained in the model repository. Each threshold is the one
+  saved in that repository's frozen export, chosen there from training out-of-fold
+  predictions. The course test set supplies no threshold optimization. The pooled CV row uses
+  multiple outer-fold thresholds and therefore shows no single threshold. A model without an
+  export has cross-validation results only.</p>
+
+  <h3>Cross-validation fold spread</h3>
+  <p>The mean and sample SD summarize variation across outer validation folds. This is
+  descriptive fold spread, <strong>not a confidence interval</strong>: folds share overlapping
+  training observations, and these summaries differ from metrics computed on pooled
+  out-of-fold predictions.</p>
+  {{ fold_summary_table|safe }}
+  <details>
+    <summary>Individual outer-fold results and thresholds</summary>
+    {{ fold_results_table|safe }}
+  </details>
+
+  <h3>Test metric uncertainty</h3>
+  <p>{{ bootstrap_sentence }} Models, thresholds and measured inference times stay fixed.
+  Intervals describe uncertainty from the evaluation sample; training uncertainty is not
+  included.</p>
+  {{ interval_table|safe }}
+  <details>
+    <summary>Classification rates with Wilson 95% intervals</summary>
+    <p>Each rate retains its numerator and denominator. These binomial intervals assume
+    independent records; grouped datasets additionally use patient-cluster bootstrap intervals
+    above.</p>
+    {{ classification_table|safe }}
+  </details>
+  <details>
+    <summary>Paired between-model differences</summary>
+    <p>Each difference is model B minus model A. Positive differences favor B for sensitivity
+    or discrimination; negative differences favor B for Brier score or ECE. An interval
+    spanning zero does not establish equivalence.</p>
+    {{ difference_table|safe }}
+  </details>
+</section>
+
+{# Data #}
+<section id="data">
+  <h2>Cohort and data quality</h2>
+  {{ overview_table|safe }}
+  <p>Descriptive summaries use observed raw measurements after normalizing missing codes and
+  the preprocessing rules for impossible nonpositive values. They do not use imputed values.
+  The unlabelled validation cohort contributes input summaries and predictions only.</p>
+  <details>
+    <summary>Observed numeric distributions</summary>
+    {{ numeric_table|safe }}
+  </details>
+  {% for figure in assets.get('cohort',[]) %}
+  <figure>
+    <img src="{{ figure.uri }}" alt="{{ figure.name }}">
+    <figcaption>{{ figure.name }}</figcaption>
+  </figure>
+  {% endfor %}
+  <details>
+    <summary>Input audit</summary>
+    <pre>{{ audit }}</pre>
+  </details>
+</section>
+
+{# Performance #}
+<section id="performance">
+  <h2>Discrimination, calibration and operating behavior</h2>
+  <p>Cross-validation predictions are out of fold. Each child’s operating threshold is selected
+  without that outer validation fold. The final test threshold is chosen from development
+  predictions and then frozen. Calibration bins are descriptive; few deaths make calibration
+  estimates uncertain.</p>
+  {% for figure in assets.get('performance',[]) %}
+  <figure>
+    <img src="{{ figure.uri }}" alt="{{ figure.name }}">
+    <figcaption>{{ figure.name }}</figcaption>
+  </figure>
+  {% endfor %}
+  <details>
+    <summary>Calibration-bin data</summary>
+    {{ calibration_table|safe }}
+  </details>
+  <p class="muted">Decision curves illustrate the statistical tradeoff over risk thresholds.
+  They do not validate a treatment, referral policy or improvement in patient outcomes.</p>
+</section>
+
+{# Failure analysis #}
+<section id="failures">
+  <h2>Where predictions fail</h2>
+  <p><strong>FN versus TP</strong> compares missed deaths with detected deaths. <strong>FP
+  versus TN</strong> compares false alerts with correctly unflagged survivors. This conditions
+  on the observed outcome and avoids pooling errors dominated by the majority survivor
+  class.</p>
+  <div class="callout">Subgroup associations are exploratory. Wide intervals and sparse-event
+  counts limit conclusions; no observed difference should be described as a cause of failure
+  or evidence of clinical bias on its own. Previously inspecting the test set also limits
+  confirmatory interpretation.</div>
+  <p>Age groups retain children outside the intended 6–&lt;60-month range separately. MUAC
+  bands apply only at 6–&lt;60 months. SpO₂ site 1 is primary and site 2 is a sensitivity
+  analysis; recorded oxygen treatment supplies context. Glucose interpretation depends on
+  nutritional status. Missing values are shown explicitly; BCS interpretation in young infants
+  needs caution.</p>
+  {% if clinical_readout %}
+  <h3>Primary readout: repository LightGBM</h3>
+  <p>LightGBM is the fixed main readout because it is the repository’s submitted model. Age,
+  nutrition, oxygen saturation and consciousness were predefined for interpretation; neither
+  the model nor these variables were selected by the smallest test-set p-value.</p>
+  {% for item in clinical_readout %}
+  <p><strong>{{ item.title }}.</strong> {{ item.text }}</p>
+  {% endfor %}
+  <p class="muted">Only observed measurements enter the medians. MUAC error-rate strata include
+  ages 6–&lt;60 months; site 1 supplies the primary SpO₂ measurement. BCS strata combine ages,
+  with under-nine-month sensitivity results in the table. Small death counts, overlapping
+  groups, multiplicity and synthetic-data provenance limit interpretation. These summaries do
+  not establish causes of error or clinical subgroup effects.</p>
+  {% endif %}
+  {{ subgroup_table|safe }}
+  <details>
+    <summary>Continuous measurements: failure versus success</summary>
+    <p>Mann–Whitney tests accompany medians and rank-biserial effects. A positive rank-biserial
+    effect means values tend to be higher in the failure group. BH q-values adjust all
+    failure-comparison tests within each model and split; they do not make a post hoc analysis
+    confirmatory.</p>
+    {{ continuous_table|safe }}
+  </details>
+  <details>
+    <summary>Categorical measurements: failure versus success</summary>
+    <p>Fisher exact tests compare each category with all remaining categories. Odds ratios
+    describe category enrichment among errors within an outcome group, not mortality risk.</p>
+    {{ categorical_table|safe }}
+  </details>
+  {% for figure in assets.get('failures',[]) %}
+  <figure>
+    <img src="{{ figure.uri }}" alt="{{ figure.name }}">
+    <figcaption>{{ figure.name }}</figcaption>
+  </figure>
+  {% endfor %}
+</section>
+
+{# Literature #}
+<section id="evidence" class="literature">
+  <h2>Literature and interpretation</h2>
+  {{ literature|safe }}
+</section>
+
+{# Reproducibility #}
+<section id="reproducibility">
+  <h2>Reproducibility and limits</h2>
+  <p>The run directory contains machine-readable predictions, metrics, statistics and
+  provenance, plus PNG and SVG figures. This HTML embeds the images and key tables and can be
+  viewed offline. Source papers linked above require internet access.</p>
+  <details>
+    <summary>Analysis methods and interpretation notes</summary>
+    <pre>{{ notes }}</pre>
+  </details>
+  <details>
+    <summary>Run configuration</summary>
+    <pre>{{ config }}</pre>
+  </details>
+  <details>
+    <summary>Run manifest</summary>
+    <pre>{{ manifest }}</pre>
+  </details>
+  <details>
+    <summary>Saved-result integrity checks</summary>
+    <pre>{{ verification }}</pre>
+  </details>
+  <details>
+    <summary>TabPFN checkpoint identity</summary>
+    <pre>{{ checkpoint }}</pre>
+  </details>
+  <p class="muted">This is an academic evaluation of mortality prediction. Mortality labels do
+  not establish sepsis diagnosis; outcomes reflect illness, care and setting. The unlabelled
+  validation data cannot supply accuracy, sensitivity or failure labels.</p>
+</section>
+
+</main>
+
+<footer>Generated from saved evaluation outputs. No model is retrained or tuned when this
+report is built.</footer>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "lowlaavar_2016_uganda",
+  "target": "inhospital_mortality",
+  "id_column": null,
+  "column_mapping": {
+    "age_in_month": "agecalc_adm",
+    "weight": "weight_kg_adm",
+    "height": "height_cm_adm",
+    "muac": "muac_mm_adm",
+    "hr": "hr_bpm_adm",
+    "rr": "rr_brpm_app_adm",
+    "sbp": "sysbp_mmhg_adm",
+    "dbp": "diasbp_mmhg_adm",
+    "temperature": "temp_c_adm",
+    "Admission.SpO2": "spo2site1_pc_oxi_adm",
+    "sex": "sex_adm",
+    "hivFinal": "hivstatus_adm",
+    "Positive.Malaria.Smear": "malariastatuspos_adm",
+    "BlanComaScore": "bcs_total",
+    "inhospital_death": "inhospital_mortality"
+  },
+  "categorical_mappings": {
+    "sex_adm": {"1": "Male", "0": "Female", "1.0": "Male", "0.0": "Female"},
+    "hivstatus_adm": {"Positive": "Yes", "Negative": "No", "Unknown": "NA"}
+  },
+  "endpoint": "all-cause in-hospital mortality",
+  "prediction_time": "admission",
+  "provenance": "CC BY 4.0 Figshare 2640835.v1; Lowlaavar et al. 2016, 2012–2013 Ugandan infectious-illness cohort. Sex mapping inferred from paper counts; verify before use. MUAC is mm. Published age eligibility conflicts with released ages. Full course-model feature set unavailable."
+}
